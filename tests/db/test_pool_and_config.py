@@ -46,6 +46,17 @@ def test_runtime_schema_is_additive_and_never_alters_messages():
     assert "create table if not exists monthly_report_posts" in joined
 
 
+def test_runtime_schema_statements_are_create_only():
+    stmts = runtime_schema_statements()
+    assert stmts
+    for stmt in stmts:
+        tokens = stmt.split()
+        assert len(tokens) >= 2
+        assert tokens[0].upper() == "CREATE"
+        assert tokens[1].upper() in {"TABLE", "INDEX"}
+    assert stmts[0].upper().startswith("CREATE TABLE IF NOT EXISTS DINKCOIN_BALANCES")
+
+
 def test_full_schema_includes_core_tables():
     joined = "\n".join(full_schema_statements()).lower()
     for table in (
