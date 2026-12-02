@@ -62,7 +62,8 @@ CREATE TABLE IF NOT EXISTS dalle_3_prompts (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Bot-managed runtime tables below (also ensured at startup via db/schema.py)
+-- Bot-managed runtime tables below
+-- (also ensured at startup via db/schema.py)
 
 CREATE TABLE IF NOT EXISTS dinkcoin_balances (
     user_id VARCHAR(32) PRIMARY KEY,

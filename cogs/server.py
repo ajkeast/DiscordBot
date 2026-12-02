@@ -57,14 +57,14 @@ class Server(commands.Cog):
         year, month = due
         report_key = f"{year:04d}-{month:02d}"
 
-        claim = await asyncio.to_thread(
-            self.repo.claim_monthly_report, report_key, GENERAL_CHANNEL_ID
-        )
-        if claim == "already_posted":
-            return False
-
         sent_message = None
         try:
+            claim = await asyncio.to_thread(
+                self.repo.claim_monthly_report, report_key, GENERAL_CHANNEL_ID
+            )
+            if claim == "already_posted":
+                return False
+
             counts = await asyncio.to_thread(
                 self.repo.get_monthly_message_counts, year, month
             )

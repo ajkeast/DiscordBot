@@ -30,7 +30,12 @@ def runtime_schema_statements() -> list[str]:
     Core dinkboard-owned tables (like ``messages``) are never altered at runtime.
     """
     text = SCHEMA_PATH.read_text(encoding="utf-8")
-    _, _, runtime_section = text.partition(_RUNTIME_MARKER)
+    _, found, runtime_section = text.partition(_RUNTIME_MARKER)
+    if found and "\n" in runtime_section:
+        # Ignore any trailing text on the marker comment line.
+        runtime_section = runtime_section.split("\n", 1)[1]
+    elif found:
+        runtime_section = ""
     return _split_statements(runtime_section)
 
 
