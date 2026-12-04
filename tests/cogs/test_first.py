@@ -28,6 +28,7 @@ async def test_first_wrong_channel(first_cog, mock_ctx):
 
 async def test_first_atomic_claim_and_already_claimed(report, first_cog, mock_ctx):
     first_cog.repo.claim_first_for_day.return_value = True
+    first_cog.repo.count_wins_for_user.return_value = 1
     await first_cog.first.callback(first_cog, mock_ctx)
     sent = mock_ctx.send.call_args.args[0]
     report.record("win message", "is first today!", sent, section=SECTION_COMMANDS)
@@ -39,6 +40,35 @@ async def test_first_atomic_claim_and_already_claimed(report, first_cog, mock_ct
     first_cog.repo.claim_first_for_day.return_value = False
     await first_cog.first.callback(first_cog, mock_ctx)
     assert "already been claimed today" in mock_ctx.send.call_args.args[0]
+
+
+@pytest.mark.parametrize("wins,expect_milestone", [(499, False), (500, True), (501, False)])
+async def test_first_milestone_celebration(first_cog, mock_ctx, wins, expect_milestone):
+    first_cog.repo.claim_first_for_day.return_value = True
+    first_cog.repo.count_wins_for_user.return_value = wins
+
+    await first_cog.first.callback(first_cog, mock_ctx)
+
+    assert "is first today!" in mock_ctx.send.call_args_list[0].args[0]
+    if expect_milestone:
+        assert mock_ctx.send.await_count == 2
+        milestone = mock_ctx.send.call_args_list[1].args[0]
+        assert milestone == (
+            f"🏆 Congrats on your 500th win, {mock_ctx.author.mention}. "
+            "We honor your dedication."
+        )
+    else:
+        assert mock_ctx.send.await_count == 1
+
+
+async def test_first_milestone_failure_does_not_break_win(first_cog, mock_ctx):
+    first_cog.repo.claim_first_for_day.return_value = True
+    first_cog.repo.count_wins_for_user.side_effect = RuntimeError("db down")
+
+    await first_cog.first.callback(first_cog, mock_ctx)
+
+    assert mock_ctx.send.await_count == 1
+    assert "is first today!" in mock_ctx.send.call_args.args[0]
 
 
 async def test_score_and_juice_leaderboards(

@@ -37,6 +37,8 @@ from utils.discord_helpers import (
 
 logger = logging.getLogger(__name__)
 
+MILESTONES = {500}
+
 
 class First(commands.Cog):
     """Daily firsts game and related stats."""
@@ -70,6 +72,18 @@ class First(commands.Cog):
             await ctx.send(msg, view=dinkscord_link_view())
         else:
             await ctx.send(msg)
+
+        try:
+            wins = await asyncio.to_thread(
+                self.repo.count_wins_for_user, ctx.author.id
+            )
+            if wins in MILESTONES:
+                await ctx.send(
+                    f"🏆 Congrats on your {wins}th win, {ctx.author.mention}. "
+                    "We honor your dedication."
+                )
+        except Exception:
+            logger.exception("Failed to send first-win milestone celebration")
 
     @hybrid_command(brief="Show the firsts leaderboard")
     async def score(self, ctx: commands.Context) -> None:
