@@ -37,6 +37,13 @@ class FirstGameRepository:
         )
         return [FirstEntry(user_id=str(uid), timesent=ts) for uid, ts in rows]
 
+    def count_wins_for_user(self, user_id: int | str) -> int:
+        row = self.pool.fetchone(
+            "SELECT COUNT(*) FROM firstlist_id WHERE user_id = %s",
+            (str(user_id),),
+        )
+        return int(row[0]) if row else 0
+
     def claim_first_for_day(
         self,
         user_id: int,
