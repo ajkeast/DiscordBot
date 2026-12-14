@@ -135,5 +135,9 @@ def test_run_sentiment_nightly_uses_single_lateral_read(monkeypatch):
 
     written = run_sentiment_nightly(repo=repo, client=client)
     assert written == 2
+    create_kwargs = client.chat.create.call_args.kwargs
+    assert create_kwargs["model"] == "grok-4.3"
+    assert create_kwargs["reasoning_effort"] == "none"
+    assert create_kwargs["response_format"] is SentimentBatch
     repo.fetch_unscored_with_priors.assert_called_once()
     repo.upsert_scores.assert_called_once()

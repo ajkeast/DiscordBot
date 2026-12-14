@@ -6,6 +6,7 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
@@ -28,7 +29,8 @@ IMAGINE_RATE_PERIOD_SECONDS = 3600
 DINKSCORD_URL = "https://dinkscord.com"
 PROMOTE_DINKSCORD_ON_FIRST = True
 
-DEFAULT_GROK_MODEL = "grok-4.3"
+DEFAULT_GROK_MODEL = "grok-4.7"
+DEFAULT_GROK_REASONING_EFFORT: Literal["none", "low", "medium", "high", "xhigh"] = "medium"
 GROK_IMAGINE_MODEL = "grok-imagine-image-2.0"
 GROK_IMAGINE_FILENAME = "grok-imagine.jpg"
 DEFAULT_SENTIMENT_MODEL = "grok-4.3"

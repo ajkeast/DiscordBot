@@ -6,6 +6,8 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from services.xai import (
+    DEFAULT_GROK_MODEL,
+    DEFAULT_GROK_REASONING_EFFORT,
     GROK_IMAGINE_MODEL,
     MAX_TOOL_ROUNDS,
     GrokChatService,
@@ -39,8 +41,9 @@ def test_grok_chat_executes_client_tools_skips_server_tools_and_logs():
     final_resp = MagicMock(
         tool_calls=[],
         content="DINK is earned via /1st.",
+        reasoning_content="INTERNAL REASONING TRACE: do not leak",
         id="r2",
-        usage=MagicMock(prompt_tokens=10, completion_tokens=5),
+        usage=MagicMock(prompt_tokens=10, completion_tokens=5, reasoning_tokens=42),
     )
     chat.sample.side_effect = [mixed_resp, final_resp]
 
@@ -54,10 +57,41 @@ def test_grok_chat_executes_client_tools_skips_server_tools_and_logs():
 
     assert next_id == "r2"
     assert text == "DINK is earned via /1st."
+    assert "INTERNAL REASONING" not in text
+    create_kwargs = client.chat.create.call_args.kwargs
+    assert create_kwargs["model"] == DEFAULT_GROK_MODEL
+    assert create_kwargs["reasoning_effort"] == DEFAULT_GROK_REASONING_EFFORT
     assert chat.sample.call_count == 2
     # system + user + assistant(mixed) + 1 client tool_result (web_search skipped)
     assert chat.append.call_count == 4
     logs_repo.log_chat_interaction.assert_called_once()
+    assert (
+        logs_repo.log_chat_interaction.call_args.kwargs["response_content"]
+        == "DINK is earned via /1st."
+    )
+
+
+def test_grok_chat_continuation_passes_reasoning_effort():
+    client = MagicMock()
+    chat = MagicMock()
+    client.chat.create.return_value = chat
+    chat.sample.return_value = MagicMock(
+        tool_calls=[],
+        content="Follow-up answer",
+        reasoning_content="hidden thought",
+        id="r3",
+    )
+
+    svc = GrokChatService(client=client, logs_repo=MagicMock())
+    next_id, text = svc.send_message("and then?", previous_response_id="r2")
+
+    assert next_id == "r3"
+    assert text == "Follow-up answer"
+    assert "hidden thought" not in text
+    create_kwargs = client.chat.create.call_args.kwargs
+    assert create_kwargs["model"] == DEFAULT_GROK_MODEL
+    assert create_kwargs["reasoning_effort"] == DEFAULT_GROK_REASONING_EFFORT
+    assert create_kwargs["previous_response_id"] == "r2"
 
 
 def test_grok_chat_caps_tool_rounds():

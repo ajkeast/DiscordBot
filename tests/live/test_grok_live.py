@@ -6,7 +6,12 @@ import pytest
 from xai_sdk.chat import user
 from xai_sdk.tools import web_search, x_search
 
-from config import DEFAULT_GROK_MODEL, GROK_IMAGINE_FILENAME, xai_api_key
+from config import (
+    DEFAULT_GROK_MODEL,
+    DEFAULT_GROK_REASONING_EFFORT,
+    GROK_IMAGINE_FILENAME,
+    xai_api_key,
+)
 from services.xai import GrokChatService, create_xai_client, generate_image
 from tests.reporting import SECTION_LIVE_XAI
 
@@ -23,8 +28,12 @@ def api_key() -> str:
 
 def test_raw_sdk_chat(report, api_key):
     prompt = "What is 101 times 3? Reply in one short sentence."
-    client = create_xai_client(api_key, timeout=60)
-    chat = client.chat.create(model=DEFAULT_GROK_MODEL, store_messages=False)
+    client = create_xai_client(api_key, timeout=120)
+    chat = client.chat.create(
+        model=DEFAULT_GROK_MODEL,
+        reasoning_effort=DEFAULT_GROK_REASONING_EFFORT,
+        store_messages=False,
+    )
     chat.append(user(prompt))
 
     response = chat.sample()
@@ -46,9 +55,10 @@ def test_grok_chat_service_send_message(report, api_key):
 
 
 def test_web_and_x_search(report, api_key):
-    client = create_xai_client(api_key, timeout=60)
+    client = create_xai_client(api_key, timeout=120)
     chat = client.chat.create(
         model=DEFAULT_GROK_MODEL,
+        reasoning_effort=DEFAULT_GROK_REASONING_EFFORT,
         store_messages=False,
         tools=[web_search(), x_search()],
     )
