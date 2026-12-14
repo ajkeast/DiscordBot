@@ -8,11 +8,12 @@ from typing import Any
 
 import aiohttp
 from xai_sdk import Client
-from xai_sdk.chat import image, system, tool, tool_result, user
+from xai_sdk.chat import ReasoningEffort, image, system, tool, tool_result, user
 from xai_sdk.tools import get_tool_call_type, web_search, x_search
 
 from config import (
     DEFAULT_GROK_MODEL,
+    DEFAULT_GROK_REASONING_EFFORT,
     GROK_IMAGINE_FILENAME,
     GROK_IMAGINE_MODEL,
     xai_api_key,
@@ -68,6 +69,7 @@ class GrokChatService:
         api_key: str | None = None,
         bot=None,
         model: str = DEFAULT_GROK_MODEL,
+        reasoning_effort: ReasoningEffort = DEFAULT_GROK_REASONING_EFFORT,
         logs_repo: AILogsRepository | None = None,
         client: Client | None = None,
     ) -> None:
@@ -76,6 +78,7 @@ class GrokChatService:
             timeout=300,
         )
         self.model = model
+        self.reasoning_effort: ReasoningEffort = reasoning_effort
         self._logs_repo = logs_repo
         self._tool_handlers = self_knowledge.build_tool_handlers(bot)
         self._client_tools = [
@@ -168,6 +171,7 @@ class GrokChatService:
         if previous_response_id and store:
             chat = self._client.chat.create(
                 model=self.model,
+                reasoning_effort=self.reasoning_effort,
                 previous_response_id=previous_response_id,
                 store_messages=True,
                 tools=tools_list,
@@ -177,6 +181,7 @@ class GrokChatService:
         else:
             chat = self._client.chat.create(
                 model=self.model,
+                reasoning_effort=self.reasoning_effort,
                 store_messages=store,
                 tools=tools_list,
                 tool_choice="auto",
@@ -286,6 +291,7 @@ async def synthesize_speech(
 
 __all__ = [
     "DEFAULT_GROK_MODEL",
+    "DEFAULT_GROK_REASONING_EFFORT",
     "GROK_IMAGINE_FILENAME",
     "GROK_IMAGINE_MODEL",
     "MAX_TOOL_ROUNDS",

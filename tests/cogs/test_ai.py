@@ -47,6 +47,8 @@ async def test_ask_prefix_and_slash(report, ai_cog, mock_ctx):
 
     assert ai_cog.last_response_id == "new-id"
     assert ai_cog._session_turns == 1
+    mock_ctx.typing.assert_called_once()
+    mock_ctx.defer.assert_not_awaited()
     mock_ctx.send.assert_awaited_once_with("Grok says hi")
     ai_cog.messages_repo.insert_message.assert_not_called()
 
@@ -57,6 +59,7 @@ async def test_ask_prefix_and_slash(report, ai_cog, mock_ctx):
 
     await ai_cog.ask.callback(ai_cog, mock_ctx, prompt="what is juice?")
 
+    mock_ctx.defer.assert_awaited_once_with(ephemeral=False)
     ai_cog.messages_repo.insert_message.assert_called_once()
     sent = mock_ctx.send.call_args.args[0]
     report.record("slash ask format", "mention + prompt + answer", sent, section=SECTION_COMMANDS)
